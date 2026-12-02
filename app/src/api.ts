@@ -4,11 +4,11 @@
  *
  * Two halves:
  *
- *   1. Data. Everything that reads or writes data will go through ONE endpoint, the
- *      Maestro, as one action envelope:
+ *   1. Data. Everything that reads or writes data goes through ONE endpoint, the
+ *      CFC Student Portal Maestro (U141665, script 363769___263), as one action envelope:
  *
- *        GET  /b/maestro?action=<name>&<params>
- *        POST /b/maestro   { action, ...fields }
+ *        GET  /b/studentPortalMaestro?action=<name>&<params>
+ *        POST /b/studentPortalMaestro   { action, ...fields }
  *        →    { ok: true, data } | { ok: false, error, detail }
  *
  *      Same-origin fetch, so the BlueStep session cookie rides along automatically.
@@ -22,7 +22,7 @@
  * logged, and never kept after the request.
  */
 
-const MAESTRO_URL = '/b/maestro'
+const MAESTRO_URL = '/b/studentPortalMaestro'
 const LOGIN_URL = '/shared/login/login.jsp'
 // The `.jsp` matters: the extensionless `/shared/login/logout` 404s on GitSite hosts.
 const LOGOUT_URL = '/shared/login/logout.jsp'
@@ -78,7 +78,11 @@ async function handle(res: Response): Promise<any> {
   } catch {
     // Non-JSON means the endpoint's own code never ran. Either the platform bounced us
     // to its login page (sign in), or the endpoint failed before running (not published).
-    const bouncedToLogin = res.status === 401 || (res.redirected && res.status < 400)
+    //
+    // On this org a signed-out call is NOT redirected: the platform answers a bare
+    // `403 Forbidden: Not Authorized` (checked 2026-12-02). Every signed-in user holds
+    // Reader on the endpoint, so a non-JSON 403 means "not signed in", never "no access".
+    const bouncedToLogin = res.status === 401 || res.status === 403 || (res.redirected && res.status < 400)
     if (bouncedToLogin) {
       noteSessionLost()
       throw new ApiError('Sign in to load this.', { code: 'AUTH_REQUIRED', status: res.status, needsLogin: true })
@@ -136,35 +140,67 @@ export async function maestroPost(action: string, payload: Record<string, unknow
 
 // ------------------------------------------------------------------ session
 
+/**
+ * Who is signed in, as the Maestro sees it. The browser holds no rules: it shows or hides
+ * things from these flags, and the endpoint re-checks every call anyway.
+ *
+ *   isStudent  the caller's own record is a current client (All Active Clients)
+ *   isSuper    a BlueStep super: may pick any current client to preview
+ *
+ * A signed-out visitor never gets here: the platform bounces the call to its login page,
+ * `handle` sees non-JSON and reports AUTH_REQUIRED, and the session provider shows the gate.
+ */
 export interface Session {
   loggedIn: boolean
+  isSuper: boolean
+  isStudent: boolean
+  firstName: string
+}
+
+export const getSession = (): Promise<Session> => maestroGet('session')
+
+/** One student's details, as `me` returns them. `birthDate` is `yyyy-MM-dd` or null. */
+export interface Student {
+  id: string
+  firstName: string
+  lastName: string
+  preferredName: string
+  birthDate: string | null
+  hasPhoto: boolean
 }
 
 /**
- * Who is signed in.
- *
- * TEMPORARY: the Maestro does not exist yet, so this asks the platform's own profile
- * page instead (see `profilePageSignedIn` for how its answer is read).
- *
- * SWAP POINT: once `/b/maestro` has a `session` action, replace the body with
- *   return maestroGet('session')
- * That is also when "signed in, but not a current client" (staff, discharged) becomes
- * knowable; the endpoint owns that rule, not this bundle.
+ * The signed-in student's own details; or, for a super only, the current client
+ * `asClientId` (the endpoint refuses that parameter from anyone else).
  */
-export async function getSession(): Promise<Session> {
-  let res: Response
-  try {
-    res = await fetch(PROFILE_URL, { credentials: 'include', cache: 'no-store' })
-  } catch {
-    throw new ApiError('Could not reach the server. Check your connection.', { code: 'NETWORK' })
-  }
-  if (bouncedToLoginPage(res) || !res.ok) return { loggedIn: false }
-  const html = await res.text().catch(() => '')
-  return { loggedIn: profilePageSignedIn(html) }
+export const getMe = (asClientId?: string): Promise<Student> =>
+  maestroGet('me', asClientId ? { asClientId } : {})
+
+/** The photo as an image URL (the one binary action), for an `<img src>`. */
+export function photoUrl(asClientId?: string): string {
+  const qs = new URLSearchParams({ action: 'photo' })
+  if (asClientId) qs.set('asClientId', asClientId)
+  return `${MAESTRO_URL}?${qs}`
 }
 
+/** A row in the super's student picker. */
+export interface StudentRow {
+  id: string
+  name: string
+}
+
+export interface StudentList {
+  students: StudentRow[]
+  total: number
+  truncated: boolean
+}
+
+/** Every current client, for the super's "View as student" picker. Super only. */
+export const getStudents = (q?: string): Promise<StudentList> =>
+  maestroGet('students', q ? { q } : {})
+
 /**
- * Read the profile page's answer. On this host a signed-out caller is NOT redirected: the
+ * Read the profile page's answer (used only to tell a refused session from a signed-out one). On this host a signed-out caller is NOT redirected: the
  * page itself is served as the login form (title "… Log in", a `myUserName` input), with
  * HTTP 200. A signed-in caller gets "User Information" with a logout link. The
  * `isLoggedIn = true` marker Cobalt's pages carry is absent here (checked 2026-12-02 with

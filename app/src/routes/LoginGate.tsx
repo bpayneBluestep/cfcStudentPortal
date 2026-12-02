@@ -1,17 +1,24 @@
 import { useState, type FormEvent } from 'react'
-import { login, nativeLoginSubmit, type SessionRefusal } from '../api'
+import { globalLoginUrl, login, nativeLoginSubmit, ssoLoginUrl, type SessionRefusal } from '../api'
 import Brand from '../components/Brand'
 
 /*
  * The sign-in screen. Nothing else in the portal renders until this succeeds.
  *
- * Ported from Cobalt's LoginGate, username + password only: students have no email and
- * no Microsoft/Google account, so those buttons are left out. A same-origin form POST to
- * the platform's login handler, then an authoritative re-probe of the session.
+ * Ported from Cobalt's LoginGate. Students use username + password: a same-origin form
+ * POST to the platform's login handler, then an authoritative re-probe of the session.
+ * Below it, a low-key "Staff sign-in" block (Microsoft, Google, global account) so supers
+ * and BlueStep staff can get in with their global accounts.
  *
  * The password goes to this BlueStep host and nowhere else; the two `useState` values
  * are gone with the component.
  */
+/** Provider buttons, with the favicons the platform's own login page uses. */
+const PROVIDERS = [
+  { id: 'microsoft', label: 'Microsoft', favicon: 'https://www.microsoft.com/favicon.ico' },
+  { id: 'google', label: 'Google', favicon: 'https://www.google.com/favicon.ico' },
+] as const
+
 export default function LoginGate({ onAuthenticated, onRefused }: {
   onAuthenticated: () => void
   /** The password was right but the platform wants something first: show the refusal gate. */
@@ -97,6 +104,21 @@ export default function LoginGate({ onAuthenticated, onRefused }: {
         </form>
 
         <p className="login__hint">Forgot your password? Ask a staff member to reset it.</p>
+
+        <div className="login__or"><span>Staff sign-in</span></div>
+
+        <div className="login__sso">
+          {PROVIDERS.map(p => (
+            <a className="login__provider" key={p.id} href={ssoLoginUrl(p.id)}>
+              <img src={p.favicon} alt="" width={16} height={16} />
+              <span>Continue with {p.label}</span>
+            </a>
+          ))}
+        </div>
+
+        <p className="login__hint">
+          <a href={globalLoginUrl()}>Sign in with a global account</a>
+        </p>
       </main>
     </div>
   )

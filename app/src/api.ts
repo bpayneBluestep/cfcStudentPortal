@@ -271,6 +271,29 @@ export function nativeLoginSubmit(username: string, password: string): void {
   form.submit()
 }
 
+export type SsoProvider = 'microsoft' | 'google'
+
+/*
+ * Staff/super sign-in. Students never use these; they are for BlueStep global accounts.
+ *
+ * The OAuth2 broker is a fixed separate host and the org host is a parameter. `host` must
+ * be the hostname the user is actually on (read from the page, never hard-coded), or the
+ * session lands on the wrong host. Full-page redirects: an external identity provider has
+ * no in-page version.
+ */
+const OAUTH2_HOST = 'oauth2.bluestep.net'
+
+export function ssoLoginUrl(provider: SsoProvider): string {
+  const host = encodeURIComponent(window.location.hostname)
+  const dest = encodeURIComponent(returnPath())
+  return `https://${OAUTH2_HOST}/v1/login/initiate/${provider}?host=${host}&destUrl=${dest}`
+}
+
+/** The platform's own login page in global-account mode: covers every case the gate does not. */
+export function globalLoginUrl(): string {
+  return `${LOGIN_URL}?step=two&_globalLogin=true&desturl=${encodeURIComponent(returnPath())}`
+}
+
 /** Invalidate the session server-side; the caller drops to the gate either way. */
 export async function logout(): Promise<void> {
   try {

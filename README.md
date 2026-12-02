@@ -12,7 +12,9 @@ npm run build    # emits index.html + assets/ at the repo root — commit them; 
 
 Nothing renders until the visitor is signed in (`app/src/App.tsx` → `LoginGate`).
 
-- Username + password only (students have no email). The form posts same-origin to the
+- Students: username + password (they have no email). Staff and supers get a "Staff
+  sign-in" block: Microsoft, Google, or the platform's global-account login.
+- The username/password form posts same-origin to the
   platform's `/shared/login/login.jsp`, so the session cookie is the one `/b/maestro` reads.
 - First sign-in: when staff set the password, the platform forces a change. `RefusalGate`
   lets the student choose their own in the portal by posting the platform's own profile form.

@@ -87,6 +87,21 @@ a { color: var(--accent); }
 .login__hint { color: var(--muted); font-size: 0.875rem; text-align: center; margin: 1rem 0 0; }
 .login__hint--left { text-align: left; margin: 0; }
 
+/* staff sign-in */
+.login__or {
+  display: flex; align-items: center; gap: 0.75rem;
+  margin: 1.5rem 0 0.9rem; color: var(--muted); font-size: 0.8rem;
+}
+.login__or::before, .login__or::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.login__sso { display: grid; gap: 0.5rem; }
+.login__provider {
+  display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+  padding: 0.6rem 0.75rem; border: 1px solid var(--line); border-radius: 0.5rem;
+  color: var(--text); text-decoration: none; font-weight: 500; background: #fff;
+}
+.login__provider:hover { background: var(--bg); }
+.login__provider img { flex: none; }
+
 /* ---- signed-in shell ---- */
 .shell { max-width: 46rem; margin: 0 auto; padding: 1rem 1rem 3rem; }
 .topbar {

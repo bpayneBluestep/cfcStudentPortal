@@ -5,15 +5,19 @@ import { dirname, resolve } from 'node:path'
 
 const repoRoot = dirname(fileURLToPath(import.meta.url))
 
-// GitSite contract:
-//   - The app is served under the "/spa/" prefix, never at the domain root,
-//     so `base` MUST be "/spa/" for hashed asset URLs to resolve.
+// GitSite contract (same setup as Cobalt):
+//   - Routes live at the host ROOT. The GitSite's "/" mount serves index.html for
+//     "/" and for any deeper extensionless browser GET, so users never see /spa/.
+//   - Assets still load from "/spa/" — the only mount that streams real files.
+//     So `base` is an ASSET base: "/spa/" for the build, absolute (never "./",
+//     the shell is served at arbitrary depth). Dev uses "/" so local URLs match.
+//   - No dot in a route's last segment (it is treated as a file and 404s).
 //   - The deploy artifact is the *committed build output at the repo root*
 //     (default INDEX_PATH = "index.html"). Source lives in ./app; the build
 //     emits index.html + assets/ to the repo root.
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   root: 'app',
-  base: '/spa/',
+  base: command === 'build' ? '/spa/' : '/',
   plugins: [react()],
   build: {
     // Emit the built SPA to the repository root so the zipball root IS the
@@ -22,4 +26,4 @@ export default defineConfig({
     outDir: resolve(repoRoot),
     emptyOutDir: false,
   },
-})
+}))

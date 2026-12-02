@@ -1,6 +1,6 @@
 # cfcStudentPortal
 
-Static SPA deployable as a BlueStep GitSite, served under /spa/ at https://cfc-portal.bluestep.net/spa/.
+Static SPA deployed as a BlueStep GitSite at https://cfc-portal.bluestep.net/. Routes live at the host root; only the hashed assets load from /spa/ (same setup as Cobalt — see vite.config.ts).
 
 ```
 npm install

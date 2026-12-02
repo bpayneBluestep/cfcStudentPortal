@@ -4,13 +4,12 @@ import { BrowserRouter } from 'react-router-dom'
 import App from './App'
 import './styles.css'
 
-// The app is served under "/spa/", so React Router's basename must match the
-// Vite `base`. import.meta.env.BASE_URL is "/spa/" — trim the trailing slash.
-const basename = import.meta.env.BASE_URL.replace(/\/$/, '')
+// Routes live at the host root, so there is NO basename. Only assets sit under
+// /spa/ (the Vite `base`); see vite.config.ts.
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <BrowserRouter basename={basename}>
+    <BrowserRouter>
       <App />
     </BrowserRouter>
   </StrictMode>,

@@ -24,7 +24,7 @@ export default function App() {
       </main>
 
       <footer className="footer">
-        Served under <code>/spa/</code> from a GitHub-backed BlueStep GitSite.
+        Served from a GitHub-backed BlueStep GitSite.
       </footer>
     </div>
   )

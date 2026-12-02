@@ -1,6 +1,6 @@
 export default function Status() {
   const rows: Array<[string, string]> = [
-    ['Base path', import.meta.env.BASE_URL],
+    ['Asset base', import.meta.env.BASE_URL],
     ['Mode', import.meta.env.MODE],
     ['Current path', window.location.pathname],
     ['Build hash assets', 'resolved under /spa/assets/ ✓'],

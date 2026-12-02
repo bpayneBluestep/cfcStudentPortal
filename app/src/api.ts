@@ -144,8 +144,7 @@ export interface Session {
  * Who is signed in.
  *
  * TEMPORARY: the Maestro does not exist yet, so this asks the platform's own profile
- * page instead. A signed-out caller is bounced to login.jsp; a signed-in one gets the
- * page, rendered with `isLoggedIn = true`.
+ * page instead (see `profilePageSignedIn` for how its answer is read).
  *
  * SWAP POINT: once `/b/maestro` has a `session` action, replace the body with
  *   return maestroGet('session')
@@ -161,7 +160,19 @@ export async function getSession(): Promise<Session> {
   }
   if (bouncedToLoginPage(res) || !res.ok) return { loggedIn: false }
   const html = await res.text().catch(() => '')
-  return { loggedIn: looksSignedIn(html) }
+  return { loggedIn: profilePageSignedIn(html) }
+}
+
+/**
+ * Read the profile page's answer. On this host a signed-out caller is NOT redirected: the
+ * page itself is served as the login form (title "… Log in", a `myUserName` input), with
+ * HTTP 200. A signed-in caller gets "User Information" with a logout link. The
+ * `isLoggedIn = true` marker Cobalt's pages carry is absent here (checked 2026-12-02 with
+ * a super signed in via Microsoft), so it is a bonus signal, not a requirement.
+ */
+function profilePageSignedIn(html: string): boolean {
+  if (/myUserName/.test(html)) return false
+  return looksSignedIn(html) || /logout\.jsp/.test(html)
 }
 
 // ------------------------------------------------------------------ sign-in
@@ -417,7 +428,7 @@ async function refusalFromProfilePage(): Promise<{ refusal: SessionRefusal | nul
         },
       }
     }
-    return { refusal: null, signedIn: looksSignedIn(html) }
+    return { refusal: null, signedIn: profilePageSignedIn(html) }
   } catch {
     return { refusal: null, signedIn: false }
   }
